@@ -51,6 +51,8 @@ local box = C:createCheckbox({text = "Tick all Castle", checked = false, onChang
 
 Draws a game button with a box at its left, filled while `checked`. A click toggles `checked` and calls `onChange(checked)`.
 
+With `picture = function(x, y, width, height) end`, the checkbox draws only that picture, for example a game image with `game.Rendering.renderGM`, and the chosen option's cream outline while `checked`.
+
 ### Choice
 
 ```lua
@@ -126,3 +128,28 @@ group:add(pane, {x = 20, y = 60, width = 714, height = 320})
 ```
 
 A pane scrolls by whole rows, like the game's lists: `renderRow` draws each row that fits whole, at screen coordinates, so nothing is clipped. `pane:target(control, x, y, width, height)` draws a control inside a row and makes it clickable; a click elsewhere in a row calls `onClick(index)`. Set `rowCount` when the content changes. The pane has the game's scrollbar in its right 18 pixels, and the wheel over the pane scrolls it.
+
+### Dialog
+
+```lua
+local dialog = api.ui.Dialog:create({width = 600})
+dialog:show("The trail has unsaved changes.", {
+  {text = "Save draft", onClick = function() end},
+  {text = "Close without saving", onClick = function() end},
+  {text = "Back", onClick = function() editor:show() end},
+})
+```
+
+A modal menu with a message of up to three lines and up to three buttons. Create it once, when the menus are made. `show` puts it in place of the modal menu shown before; a button closes it and calls its `onClick`, which shows the next menu, if any. `dialog:isShown()` is false once a button or the game (Esc, a right-click) closed it.
+
+## Modal menus
+
+`modal:show()` shows a modal menu made with `api.ui.ModalMenu:createModalMenu` in place of the one shown, `modal:close()` closes it if it is shown, and `modal:isShown()` tells whether it still is. The game closes a modal menu on Esc or a right-click without a call; check `isShown()` from a menu drawn under it to notice that.
+
+## In-game texts
+
+```lua
+local texts = modules.ui:texts("scenario-events", "editor.")
+```
+
+`ui:texts(module, prefix)` gives the texts of a module's `locale/<language>.yml` whose keys start with `prefix`, by key without the prefix, in the game language (English, German, French, Italian, Spanish or Polish). A key the language's file lacks has its English text. Call it once the game has started; before that, the texts are English. From ui's LuaJIT state, call `remote.interface.modules.ui.texts(nil, module, prefix)`.

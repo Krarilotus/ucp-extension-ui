@@ -130,3 +130,24 @@ function ModalMenu:register()
   -- This function is a dummy as creating a ModalMenu means automatically registering it as well
   registerObject(self)
 end
+
+-- The game shows one modal menu at a time in a composition; its id is at offset 0x2C, -1 for none.
+local ACTIVE_MODAL = 11
+local composition
+
+---Shows this modal menu in the game's first modal composition, in place of the one shown there.
+function ModalMenu:show()
+  game.UI.activateModalMenu(game.UI.MenuModalComposition1, self.modalMenuID, false)
+end
+
+---Closes this modal menu if it is the one shown.
+function ModalMenu:close()
+  if self:isShown() then game.UI.activateModalMenu(game.UI.MenuModalComposition1, -1, false) end
+end
+
+---Whether this modal menu is shown. It is not after the game closed it, for example on Esc or a right-click.
+---@return boolean
+function ModalMenu:isShown()
+  composition = composition or ffi.cast("int32_t *", game.UI.MenuModalComposition1)
+  return composition[ACTIVE_MODAL] == self.modalMenuID
+end

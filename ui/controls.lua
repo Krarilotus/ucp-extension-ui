@@ -325,18 +325,25 @@ end
 ---@field disabled boolean
 ---@field info string|nil
 ---@field onChange fun(checked:boolean)|nil
+---@field picture (fun(x:number, y:number, width:number, height:number))|nil
 local Checkbox = {}
 Checkbox.__index = Checkbox
 
----@param params {text:string, checked:boolean|nil, disabled:boolean|nil, info:string|nil, onChange:fun(checked:boolean)|nil}
+---@param params {text:string, checked:boolean|nil, disabled:boolean|nil, info:string|nil, picture:(fun(x:number, y:number, width:number, height:number))|nil, onChange:fun(checked:boolean)|nil}
 ---@return Checkbox
 function Controls:createCheckbox(params)
   return setmetatable({text = params.text or "", checked = params.checked == true,
-    disabled = params.disabled == true, info = params.info, onChange = params.onChange}, Checkbox)
+    disabled = params.disabled == true, info = params.info, picture = params.picture,
+    onChange = params.onChange}, Checkbox)
 end
 
 function Checkbox:draw(x, y, width, height, hovered)
-  drawButton(self, x, y, width, height, hovered, self.disabled, self.checked)
+  if self.picture ~= nil then
+    self.picture(x, y, width, height)
+    if self.checked then outline(x, y, width, height, 0) end
+  else
+    drawButton(self, x, y, width, height, hovered, self.disabled, self.checked)
+  end
   hover(self, hovered)
 end
 

@@ -131,6 +131,47 @@ function ui:getState()
   return state
 end
 
+-- The locale file of each game language.
+local LOCALES = { english = "en", american = "en", german = "de", french = "fr", italian = "it", spanish = "es",
+  polish = "pl" }
+local texts = {}
+
+local function readTexts(module, code, prefix)
+  local result = {}
+  local file = io.open(string.format("ucp/modules/%s/locale/%s.yml", module, code), "rb")
+  if file == nil then return result end
+  local ok, parsed = pcall(yaml.eval, file:read("a"))
+  file:close()
+  if not ok or type(parsed) ~= "table" then
+    log(WARNING, string.format("%s: locale/%s.yml can't be read: %s", module, code, tostring(parsed)))
+    return result
+  end
+  for key, text in pairs(parsed) do
+    if type(key) == "string" and key:sub(1, #prefix) == prefix then result[key:sub(#prefix + 1)] = tostring(text) end
+  end
+  return result
+end
+
+---The in-game texts of module `module`: the keys of its `locale/<language>.yml` that start with `prefix`,
+---without the prefix, in the game language. A key that language's file lacks has its English text.
+---@param module string
+---@param prefix string|nil
+---@return table<string, string>
+function ui:texts(module, prefix)
+  prefix = prefix or ""
+  local cacheKey = module .. "\n" .. prefix
+  if texts[cacheKey] ~= nil then return texts[cacheKey] end
+  local result = readTexts(module, "en", prefix)
+  -- nil until the game has started
+  local language = data.version.getGameLanguage()
+  local code = language and LOCALES[language:lower()]
+  if code ~= nil and code ~= "en" then
+    for key, text in pairs(readTexts(module, code, prefix)) do result[key] = text end
+  end
+  if language ~= nil then texts[cacheKey] = result end
+  return result
+end
+
 function ui:access()
   return {
     game = require("ui.game"),
@@ -156,6 +197,7 @@ return ui, {
       "createMenuFromFile",
       "registerMenu",
       "access",
+      "texts",
     }
   }
 }
