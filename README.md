@@ -152,4 +152,4 @@ A modal menu with a message of up to three lines and up to three buttons. Create
 local texts = modules.ui:texts("scenario-events", "editor.")
 ```
 
-`ui:texts(module, prefix)` gives the texts of a module's `locale/<language>.yml` whose keys start with `prefix`, by key without the prefix, in the game language (English, German, French, Italian, Spanish or Polish). A key the language's file lacks has its English text. Call it once the game has started; before that, the texts are English. From ui's LuaJIT state, call `remote.interface.modules.ui.texts(nil, module, prefix)`.
+`ui:texts(module, prefix)` gives the texts of a module's `locale/<language>.yml` whose keys start with `prefix`, by key without the prefix, in the game language (English, German, French, Italian, Spanish or Polish). A key the language's file lacks has its English text. Call it once the game has started; before that, the texts are English. From ui's LuaJIT state, call `remote.interface.modules.ui:texts(module, prefix)`.
