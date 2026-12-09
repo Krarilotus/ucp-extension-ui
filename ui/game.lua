@@ -262,6 +262,39 @@ game.Rendering.renderNumberToScreen2 = ffi.cast([[
 --   )
 -- ]], pGeneralButtonRender)
 
+-- Used by the controls. Each one is nil when its game code is not found;
+-- pre/init.lua logs which controls are off.
+local function optionalScan(aob)
+  local ok, address = pcall(core.AOBScan, aob)
+  if ok then return address end
+end
+
+-- The Save/Load list's scrollbar renderer, for MenuItem type 6.
+local pRenderScrollbar = optionalScan("8B 44 24 10 8B 4C 24 14 8B 54 24 08 6A 00 50 A1 ? ? ? ? 51 8B 0D ? ? ? ? 52 8B 15 ? ? ? ? 50 51 52 B9 ? ? ? ? E8 ? ? ? ? C3 83 EC 24 A1 ? ? ? ?")
+game.Rendering.renderScrollbar = pRenderScrollbar and ffi.cast("void (__cdecl *)(int, int, int, int, bool)", pRenderScrollbar)
+
+-- The Save/Load list's striped row background, drawn at ButtonState.
+local pRenderTableCell = optionalScan("8B 0D ? ? ? ? 56 57 0F BE 7C 24 10 83 E7 01 03 FF 83 CF 45 83 7C 24 0C 00")
+game.Rendering.renderTableCell = pRenderTableCell and ffi.cast([[
+  void (__thiscall *)
+  (
+    void * this, // pencilRenderCore
+    int selected,
+    int rowIndex,
+    int unused
+  )
+]], pRenderTableCell)
+
+local pGetTextWidth = optionalScan("56 8B 74 24 08 85 F6 75 ? 33 C0 5E C2 08 00 8B C6")
+game.Rendering.getTextWidth = pGetTextWidth and ffi.cast([[
+  int (__thiscall *)
+  (
+    void * this, // text manager
+    char const * text,
+    int fontSize
+  )
+]], pGetTextWidth)
+
 local _, pColorGreyishYellow = utils.AOBExtract("66 ? I( ? ? ? ? ) E8 ? ? ? ? 6A 58")
 local _, pColorDarkLime = utils.AOBExtract("66 ? I( ? ? ? ? ) E8 ? ? ? ? 6A 00 6A 00 68 8C 00 00 00")
 local _, pColorBlack = utils.AOBExtract("0F ? ? I( ? ? ? ? ) 50 A1 ? ? ? ? 8D 88 48 02 00 00")

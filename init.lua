@@ -43,6 +43,11 @@ local function initialize(options)
       env = _ENV,
       extra = {
         manager = manager,
+        -- Window message chain for typing into fields, registered at the first focus.
+        winProc = function()
+          local chain = modules.winProcHandler:cinterface()
+          return {RegisterProc = chain.RegisterProc, CallNextProc = chain.CallNextProc}
+        end,
       }
     }
   })

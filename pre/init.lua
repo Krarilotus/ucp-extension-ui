@@ -35,3 +35,14 @@ core.AOBScan("57 8B 3E 81 ? ? ? ? ?")
 
 utils.AOBExtract("68 I(? ? ? ?) B9 ? ? ? ? 89 ? ? ? ? ? E8 ? ? ? ? 68 04 02 00 00")
 utils.AOBExtract("8B ? I(? ? ? ?) 89 50 24")
+
+-- Controls: a missing match turns the named controls off.
+for _, binding in ipairs({
+  {"8B 44 24 10 8B 4C 24 14 8B 54 24 08 6A 00 50 A1 ? ? ? ? 51 8B 0D ? ? ? ? 52 8B 15 ? ? ? ? 50 51 52 B9 ? ? ? ? E8 ? ? ? ? C3 83 EC 24 A1 ? ? ? ?", "scrolling in lists and scroll panes"},
+  {"8B 0D ? ? ? ? 56 57 0F BE 7C 24 10 83 E7 01 03 FF 83 CF 45 83 7C 24 0C 00", "the striped rows of lists"},
+  {"56 8B 74 24 08 85 F6 75 ? 33 C0 5E C2 08 00 8B C6", "number and text fields, and shortening texts that don't fit"},
+}) do
+  if not pcall(core.AOBScan, binding[1]) then
+    log(ERROR, string.format("%s: off, the game code was not found", binding[2]))
+  end
+end

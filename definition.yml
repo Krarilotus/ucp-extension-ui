@@ -1,5 +1,5 @@
 name: ui
-version: 1.0.1
+version: 1.1.0
 author: gynt
 type: module
 dependencies:
@@ -7,5 +7,6 @@ dependencies:
   frontend: ">=1.0.12"
   luajit: "^1.0.0"
   cffi: "^1.0.0"
+  winProcHandler: "^1.0.0"
 meta:
   version: 1.0.0
