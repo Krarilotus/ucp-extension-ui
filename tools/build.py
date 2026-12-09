@@ -8,7 +8,7 @@ version=re.search(r'^version: (.+)$',(root/'definition.yml').read_text(encoding=
 out=root/'dist'/f'ui-{version}.zip'
 out.parent.mkdir(exist_ok=True)
 files=[root/name for name in ('definition.yml','init.lua','README.md','LICENSE','CHANGELOG.md')]
-for name in ('manager','patches','ui','locale'):
+for name in ('manager','patches','pre','ui','locale'):
     files.extend(p for p in (root/name).rglob('*') if p.is_file())
 with ZipFile(out,'w',ZIP_DEFLATED) as archive:
     for path in sorted(files): archive.write(path,path.relative_to(root).as_posix())
