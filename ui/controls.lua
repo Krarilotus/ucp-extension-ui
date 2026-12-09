@@ -283,13 +283,17 @@ function ControlGroup:add(control, rect)
   end
   if control.numeric ~= nil then self.fields[#self.fields + 1] = control end
   self.members[#self.members + 1] = control
+  -- The game calls each item's own action and render. Its Menu constructor copies the group's into
+  -- the items, but Menu:addMenuItem and insertMenuItem add them after it.
   self.items[#self.items + 1] = {
     menuItemType = MENU_ITEM_GROUP_BUTTON,
     menuItemRenderFunctionType = 1,
     position = {position = {x = rect.x, y = rect.y}},
     itemWidth = width,
     itemHeight = rect.height,
+    menuItemActionHandler = {simple = self.pAction},
     callbackParameter = {parameter = #self.members},
+    menuItemRenderFunction = {simple = self.pRender},
   }
   return control
 end
