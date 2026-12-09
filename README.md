@@ -20,6 +20,7 @@ local modal = api.ui.ModalMenu:createModalMenu({modalMenuID = 2050, menu = menu,
 ```
 
 - `group:add(control, {x, y, width, height})` places a control, relative to the menu, and returns it.
+- `group:addRow(controls, {x, y, width, height}, {gap = 4, captions = {[1] = "Mission"}})` places controls side by side, each as wide as its label and sharing the spare width (equally wide if the labels don't fit), with dim captions above them. It lays them out when first drawn, when the game measures text; use it for a choice's options.
 - `group:menuItems()` returns the group's items in order: the group start, its members, then the scrollbars of its lists and panes.
 - `group:showInfo(text)` shows a text on the group's info line in the next frame; call it while drawing, for example from a row renderer.
 
@@ -41,7 +42,7 @@ Draws a game button with a centred label. A click calls `onClick()`.
 local sentence = C:createLabel({text = "You receive 50 % of the build cost.", lines = 2})
 ```
 
-Draws `text` in the game's font, wrapped at spaces onto `lines` lines; the last line is cut with "...". `align = 1` centres it, `dim = true` greys it. A label takes no clicks.
+Draws `text` in the game's font, wrapped at spaces and soft hyphens (U+00AD, shown as "-" where a line breaks) onto `lines` lines; the last line is cut with "...". `align = 1` centres it, `dim = true` greys it. A label takes no clicks.
 
 ### Checkbox
 
@@ -136,15 +137,17 @@ local dialog = api.ui.Dialog:create({width = 600})
 dialog:show("The trail has unsaved changes.", {
   {text = "Save draft", onClick = function() end},
   {text = "Close without saving", onClick = function() end},
-  {text = "Back", onClick = function() editor:show() end},
+  {text = "Back", onClick = function() end, cancel = true},
 })
 ```
 
-A modal menu with a message of up to three lines and up to three buttons. Create it once, when the menus are made. `show` puts it in place of the modal menu shown before; a button closes it and calls its `onClick`, which shows the next menu, if any. `dialog:isShown()` is false once a button or the game (Esc, a right-click) closed it.
+A modal menu with a message of up to three lines and up to three buttons, on a solid background. Create it once, when the menus are made. Over a shown modal menu, `show` draws it on top; the menu beneath stays drawn and, in the frontend, gets no input. A button closes the dialog and calls its `onClick`. Esc and a right-click act as the button marked `cancel`, or just close the dialog. `dialog:isShown()` tells whether it is shown.
 
 ## Modal menus
 
-`modal:show()` shows a modal menu made with `api.ui.ModalMenu:createModalMenu` in place of the one shown, `modal:close()` closes it if it is shown, and `modal:isShown()` tells whether it still is. The game closes a modal menu on Esc or a right-click without a call; check `isShown()` from a menu drawn under it to notice that.
+`modal:show()` shows a modal menu made with `api.ui.ModalMenu:createModalMenu`: in the game's first modal composition, or, when a modal menu is shown there, over it in the second, which takes the input first. `modal:close()` closes it if it is shown, and `modal:isShown()` tells whether it is.
+
+`borderStyle = api.ui.ModalMenu.SOLID` gives the game's frame over a solid fill in `backgroundColor` (default 0, black); the default style is the frame over half-darkened ground. With `onCancel`, Esc and a right-click run `onCancel` while the modal menu is the top one, in place of the game; a focused field takes Esc first.
 
 ## In-game texts
 

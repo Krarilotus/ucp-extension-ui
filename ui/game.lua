@@ -336,6 +336,10 @@ game.UI.activateModalMenu = ffi.cast([[
 
 local _, pMenuModalComposition1 = utils.AOBExtract("B9 I( ? ? ? ? ) E8 ? ? ? ? 5E 5B E9 ? ? ? ?")
 game.UI.MenuModalComposition1 = ffi.cast("void *", pMenuModalComposition1)
+-- Drawn after the others and first to take input; in the frontend, while it shows a modal menu,
+-- the others get none.
+local _, pMenuModalComposition2 = utils.AOBExtract("B9 I(? ? ? ?) E8 ? ? ? ? B9 ? ? ? ? 89 ? ? ? ? ? 89 ? ? ? ? ? 89 ? ? ? ? ?")
+game.UI.MenuModalComposition2 = ffi.cast("void *", pMenuModalComposition2)
 
 if not remote then
   return game

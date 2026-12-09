@@ -1,6 +1,6 @@
 --ui/dialog.lua
 -- A modal dialog with a message and up to three buttons, made of a ModalMenu and Controls.
--- It is shown in place of the modal menu shown before; a button closes it and runs its action.
+-- It is drawn over a shown modal menu, which keeps its place; a button closes it and runs its action.
 
 local api = api or {}
 api.ui = api.ui or {}
@@ -62,12 +62,22 @@ function Dialog:create(params)
   local menu = api.ui.Menu:createMenu({menuID = manager.getAvailableMenuID(2190), menuItemsCount = #items})
   for _, item in ipairs(items) do menu:addMenuItem(item) end
   o.modal = api.ui.ModalMenu:createModalMenu({modalMenuID = manager.getAvailableModalMenuID(2190), menu = menu,
-    width = width, height = HEIGHT, x = -1, y = -1})
+    width = width, height = HEIGHT, x = -1, y = -1, borderStyle = api.ui.ModalMenu.SOLID,
+    onCancel = function() o:cancel() end})
   return o
 end
 
+-- Esc and a right-click answer with the button marked `cancel`, or close the dialog.
+function Dialog:cancel()
+  for index, action in ipairs(self.actions) do
+    if action.cancel then return Slot.activate({dialog = self, index = index}) end
+  end
+  self.modal:close()
+end
+
 ---Shows `message` (wrapped onto three lines) and `buttons`, a list of up to three
----`{text = ..., onClick = function() end}` from left to right.
+---`{text = ..., onClick = function() end, cancel = true|nil}` from left to right. Over a shown
+---modal menu, the dialog is drawn over it.
 ---@param message string
 ---@param buttons table
 function Dialog:show(message, buttons)

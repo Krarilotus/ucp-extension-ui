@@ -42,6 +42,14 @@ api.ui.ModalMenu = ModalMenu
 ---@field menuModalRenderFunction (fun(x:number, y:number, width:number, height:number):void)|nil
 ---@field borderStyle number|nil
 ---@field backgroundColor number|nil
+---@field onCancel (fun():void)|nil run on Esc or a right-click while this is the top modal menu; needs ui's render function
+
+-- The modal menus with onCancel.
+ModalMenu.cancellable = {}
+
+-- borderStyle: the game's stone frame (0x200), which darkens what lies beneath to half, over a
+-- solid fill in backgroundColor (1).
+ModalMenu.SOLID = 0x201
 
 ---@param params ModalMenuParams
 function ModalMenu:createModalMenu(params)
@@ -88,8 +96,21 @@ function ModalMenu:createModalMenu(params)
       o.pMenuModalRenderFunction = params.pMenuModalRenderFunction
     end
   else
-    o.menuModalRenderFunction = params.menuModalRenderFunction or function(x, y, width, height) end
+    local draw = params.menuModalRenderFunction or function(x, y, width, height) end
+    -- Esc and a right-click are taken from the window messages and answered here, in the game's frame.
+    o.menuModalRenderFunction = function(x, y, width, height)
+      if o.cancelled then
+        o.cancelled = false
+        local ok, err = pcall(o.onCancel)
+        if not ok then log(ERROR, string.format("closing the modal menu %d failed: %s", o.modalMenuID, tostring(err))) end
+      end
+      draw(x, y, width, height)
+    end
     o.pMenuModalRenderFunction = ffi.cast("void (__cdecl *)(int, int, int, int)", o.menuModalRenderFunction)
+    if params.onCancel ~= nil then
+      o.onCancel = params.onCancel
+      ModalMenu.cancellable[#ModalMenu.cancellable + 1] = o
+    end
   end
 
   o.borderStyle = params.borderStyle or 512
@@ -131,23 +152,49 @@ function ModalMenu:register()
   registerObject(self)
 end
 
--- The game shows one modal menu at a time in a composition; its id is at offset 0x2C, -1 for none.
+-- The game shows one modal menu per composition; its id is at offset 0x2C, -1 for none.
 local ACTIVE_MODAL = 11
-local composition
+local compositions
 
----Shows this modal menu in the game's first modal composition, in place of the one shown there.
+local function shown()
+  compositions = compositions or {ffi.cast("int32_t *", game.UI.MenuModalComposition2),
+    ffi.cast("int32_t *", game.UI.MenuModalComposition1)}
+  return compositions[1][ACTIVE_MODAL], compositions[2][ACTIVE_MODAL]
+end
+
+---Shows this modal menu. Over another modal menu it goes into the game's composition 2, which is
+---drawn over composition 1 and takes the input; composition 1 is kept and drawn beneath.
 function ModalMenu:show()
-  game.UI.activateModalMenu(game.UI.MenuModalComposition1, self.modalMenuID, false)
+  local top, first = shown()
+  if top == self.modalMenuID or first == self.modalMenuID then return end
+  local composition = first ~= -1 and game.UI.MenuModalComposition2 or game.UI.MenuModalComposition1
+  game.UI.activateModalMenu(composition, self.modalMenuID, false)
+  if self.onCancel ~= nil then api.ui.Controls:listen() end
 end
 
----Closes this modal menu if it is the one shown.
+---Closes this modal menu if it is shown.
 function ModalMenu:close()
-  if self:isShown() then game.UI.activateModalMenu(game.UI.MenuModalComposition1, -1, false) end
+  local top, first = shown()
+  if top == self.modalMenuID then
+    game.UI.activateModalMenu(game.UI.MenuModalComposition2, -1, false)
+  elseif first == self.modalMenuID then
+    game.UI.activateModalMenu(game.UI.MenuModalComposition1, -1, false)
+  end
 end
 
----Whether this modal menu is shown. It is not after the game closed it, for example on Esc or a right-click.
+---Whether this modal menu is shown.
 ---@return boolean
 function ModalMenu:isShown()
-  composition = composition or ffi.cast("int32_t *", game.UI.MenuModalComposition1)
-  return composition[ACTIVE_MODAL] == self.modalMenuID
+  local top, first = shown()
+  return top == self.modalMenuID or first == self.modalMenuID
+end
+
+---The shown modal menu on top, if it has onCancel; nil otherwise.
+---@return ModalMenu|nil
+function ModalMenu.cancelTarget()
+  local top, first = shown()
+  local id = top ~= -1 and top or first
+  for _, modal in ipairs(ModalMenu.cancellable) do
+    if modal.modalMenuID == id then return modal end
+  end
 end

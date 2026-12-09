@@ -49,12 +49,15 @@ api.ui.Controls = Controls
 
 -- Text -----------------------------------------------------------------------
 
+-- A soft hyphen marks where a word may break; it isn't drawn.
+local SOFT_HYPHEN = "94{"
+
 local codepage
 local function encode(text)
   if codepage == nil then
     codepage = tonumber(ffi.cast("int32_t *", R.textManager)[4])
   end
-  return Encoding.display(text, codepage) or "?"
+  return Encoding.display((text:gsub(SOFT_HYPHEN, "")), codepage) or "?"
 end
 
 local measures = {}
@@ -138,26 +141,43 @@ end
 -- Keyboard ----------------------------------------------------------------------
 
 local WM_KEYDOWN, WM_KEYUP, WM_CHAR, WM_MOUSEWHEEL = 0x100, 0x101, 0x102, 0x20A
+local WM_RBUTTONDOWN, WM_RBUTTONUP = 0x204, 0x205
 local VK_TAB, VK_RETURN, VK_SHIFT, VK_CONTROL, VK_ESCAPE = 0x09, 0x0D, 0x10, 0x11, 0x1B
 
 local keyboard = {
   focused = nil,
-  -- The key that ended editing: its WM_CHAR and WM_KEYUP still follow.
+  -- The key that ended editing or closed a modal menu: its WM_CHAR and WM_KEYUP still follow.
   pending = nil,
+  -- A right-click that closed a modal menu: its WM_RBUTTONUP still follows.
+  rightUp = false,
 }
 
 local function held(vk) return ffi.C.GetKeyState(vk) < 0 end
+
+-- Esc and a right-click go to the top modal menu with onCancel, which answers them in its next frame.
+local function cancelModal(message, wparam)
+  if message ~= WM_RBUTTONDOWN and not (message == WM_KEYDOWN and wparam == VK_ESCAPE) then return false end
+  local modal = api.ui.ModalMenu.cancelTarget()
+  if modal == nil then return false end
+  modal.cancelled = true
+  if message == WM_KEYDOWN then keyboard.pending = VK_ESCAPE else keyboard.rightUp = true end
+  return true
+end
 
 local function handleMessage(message, wparam)
   if keyboard.pending ~= nil and (message == WM_CHAR or message == WM_KEYUP) and wparam == keyboard.pending then
     if message == WM_KEYUP then keyboard.pending = nil end
     return true
   end
+  if keyboard.rightUp and message == WM_RBUTTONUP then
+    keyboard.rightUp = false
+    return true
+  end
   local field = keyboard.focused
-  if field == nil then return false end
+  if field == nil then return cancelModal(message, wparam) end
   if ffi.C.GetTickCount() - field.drawn > FOCUS_TIMEOUT then
     field:blur(true)
-    return false
+    return cancelModal(message, wparam)
   end
   if message == WM_CHAR then
     field:typeCharacter(wparam)
@@ -173,12 +193,13 @@ local function handleMessage(message, wparam)
     field:step((delta > 0 and 1 or -1) * (held(VK_SHIFT) and 10 or 1))
     return true
   end
-  return false
+  return cancelModal(message, wparam)
 end
 
 local CHAIN_SIGNATURE = "int32_t (__stdcall *)(int32_t, void *, uint32_t, uint32_t, int32_t)"
 
--- Joins winProcHandler's chain once per LuaJIT state, at the first focus.
+-- Joins winProcHandler's chain once per LuaJIT state, at the first focus or the first shown modal
+-- menu with onCancel.
 -- The callback stays registered: winProcHandler has no unregister.
 local function joinChain()
   if keyboard.callback ~= nil then return true end
@@ -186,7 +207,7 @@ local function joinChain()
   local chain = remote ~= nil and remote.interface.winProc ~= nil and remote.interface.winProc()
   if not chain then
     keyboard.unavailable = true
-    log(ERROR, "typing in fields: off, winProcHandler is not available in this state")
+    log(ERROR, "typing, Esc and right-click in ui menus: off, winProcHandler is not available in this state")
     return false
   end
   local nextProc = ffi.cast(CHAIN_SIGNATURE, chain.CallNextProc)
@@ -195,7 +216,7 @@ local function joinChain()
   keyboard.callback = ffi.cast(CHAIN_SIGNATURE, function(priority, hwnd, message, wparam, lparam)
     local ok, consumed = pcall(handleMessage, message, wparam)
     if not ok then
-      log(ERROR, string.format("typing in fields: %s", tostring(consumed)))
+      log(ERROR, string.format("typing, Esc and right-click in ui menus: %s", tostring(consumed)))
       keyboard.focused, keyboard.pending = nil, nil
     elseif consumed then
       return 0
@@ -204,10 +225,15 @@ local function joinChain()
   end)
   if register(keyboard.callback, WINPROC_PRIORITY) == -2147483648 then
     keyboard.unavailable = true
-    log(ERROR, "typing in fields: off, winProcHandler refused the registration")
+    log(ERROR, "typing, Esc and right-click in ui menus: off, winProcHandler refused the registration")
     return false
   end
   return true
+end
+
+---Takes Esc and right-clicks for modal menus with onCancel (ModalMenu). Call it in a LuaJIT state.
+function Controls:listen()
+  return joinChain()
 end
 
 -- Group ---------------------------------------------------------------------------
@@ -319,6 +345,56 @@ end
 
 local function hover(control, hovered)
   if hovered and control.info ~= nil and control.group ~= nil then control.group.info = control.info end
+end
+
+-- Row ----------------------------------------------------------------------------
+
+-- Controls side by side, each as wide as its label plus the button padding, sharing the spare
+-- width; equally wide when the labels don't fit. Laid out at its first draw, when the game
+-- measures text.
+local Row = {}
+Row.__index = Row
+
+function Row:draw(x, y, width, height, hovered)
+  local count = #self.controls
+  if self.width ~= width then
+    local widths, total = {}, (count - 1) * self.gap
+    for i, control in ipairs(self.controls) do
+      widths[i] = R.getTextWidth and measure(FONT)(encode(control.text)) + 18 or 0
+      total = total + widths[i]
+    end
+    for i = 1, count do
+      widths[i] = total <= width and widths[i] + math.floor((width - total) / count)
+        or math.floor((width - (count - 1) * self.gap) / count)
+    end
+    self.width, self.widths = width, widths
+  end
+  local left = x
+  for i, control in ipairs(self.controls) do
+    local w = self.widths[i]
+    self.rects[i] = {left, y, w, height}
+    if self.captions[i] ~= nil then drawText(encode(self.captions[i]), left, y - 18, TEXT_OFF, FONT) end
+    protected(control, control.draw, left, y, w, height, hovered and mouseInside(left, y, w, height))
+    left = left + w + self.gap
+  end
+end
+
+function Row:activate()
+  for i, control in ipairs(self.controls) do
+    local r = self.rects[i]
+    if r ~= nil and mouseInside(r[1], r[2], r[3], r[4]) then return protected(control, activate) end
+  end
+end
+
+---Adds `controls` side by side in `rect` as one member (see Row), `params.gap` apart (default 4),
+---with `params.captions[i]` drawn dim above control i.
+---@param controls table
+---@param rect ControlRect
+---@param params {gap:number|nil, captions:table|nil}|nil
+function ControlGroup:addRow(controls, rect, params)
+  for _, control in ipairs(controls) do control.group = self end
+  return self:add(setmetatable({controls = controls, gap = params and params.gap or 4,
+    captions = params and params.captions or {}, rects = {}}, Row), rect)
 end
 
 -- Checkbox ------------------------------------------------------------------------
@@ -672,17 +748,21 @@ function Controls:createInfoLine(params)
   return setmetatable({text = params.text or "", lines = params.lines or 2, cache = {}}, InfoLine)
 end
 
--- Wraps at spaces; the last line is cut with "...".
+-- Wraps at spaces and soft hyphens, where it adds "-"; the last line is cut with "...".
 function wrap(text, width, lines)
   local m = measure(FONT)
   local result, line = {}, nil
   for word in text:gmatch("%S+") do
-    local candidate = line and (line .. " " .. word) or word
-    if line ~= nil and #result < lines - 1 and m(encode(candidate)) > width then
-      result[#result + 1] = encode(line)
-      line = word
-    else
-      line = candidate
+    local first = true
+    for part in (word .. SOFT_HYPHEN):gmatch("(.-)" .. SOFT_HYPHEN) do
+      local candidate = line and (line .. (first and " " or "") .. part) or part
+      if line ~= nil and #result < lines - 1 and m(encode(candidate)) > width then
+        result[#result + 1] = encode(first and line or line .. "-")
+        line = part
+      else
+        line = candidate
+      end
+      first = false
     end
   end
   if line ~= nil then result[#result + 1] = Layout.fit(line, width, m, encode) end

@@ -98,7 +98,7 @@ function Menu:createMenu(params)
     ---@type table
     o.menuItems = ffi.new(string.format("MenuItem[%s]", o.menuItemsCount), {})
       
-    for i=0,o.menuItemsCount do
+    for i=0,o.menuItemsCount - 1 do
       o.menuItems[i].menuItemType = 0x66 -- LAST_ENTRY  
       o.menuItems[i].menuPointer = ffi.nullptr
     end
@@ -255,6 +255,9 @@ function Menu:insertMenuItem(index, params)
 
   log(VERBOSE, "Menu:insertMenuItem: setting parent menu of item")
   self.menuItems[index].menuPointer = self.menu
+  -- -1, no UC id, as the game's Menu constructor sets: an item with a UC id gets its position from
+  -- the UC table each time its menu view opens.
+  if params.ucId_0x30 == nil then self.menuItems[index].ucId_0x30 = -1 end
 
   log(VERBOSE, string.format("Menu:insertMenuItem: incrementing index to: %d", self.menuItemsIndex + 1))
   self.menuItemsIndex = self.menuItemsIndex + 1
@@ -269,6 +272,7 @@ function Menu:addMenuItem(params)
 
   local menuItem = self.menuItems[self.menuItemsIndex]
   menuItem.menuPointer = self.menu
+  menuItem.ucId_0x30 = -1
 
   if params.menuItemType == nil and menuItem.menuItemType == 0x66 then
     error(string.format("Menu:addMenuItem: menu item type not specified, menu item will not work %X"))
