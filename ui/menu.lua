@@ -192,7 +192,7 @@ end
 
 function Menu:fromID(menuID)
   log(VERBOSE, string.format("Menu:fromID(%d)", menuID))
-  local addr = manager.lookupMenu(menuID)
+  local addr = manager.lookupMenuAddress(menuID)
   log(VERBOSE, string.format("Menu:fromID(%d) => 0x%X", menuID, ffi_tonumber(ffi.cast("unsigned long", addr))))
   return Menu:fromPointer(addr, menuID)
 end
@@ -249,15 +249,6 @@ function Menu:insertMenuItem(index, params)
   for i=self.menuItemsIndex,index,-1 do
     self.menuItems[i+1] = self.menuItems[i]
   end
-
-  local menuItemLen = ffi.sizeof("struct MenuItem")
-  local pMenuItem = ffi_tonumber(ffi.cast("unsigned long", ffi.addressof(self.menuItems[index])))
-  -- log(VERBOSE, string.format("Menu:insertMenuItem: clearing original item at: 0x%X (%d bytes)", pMenuItem, menuItemLen))
-  -- The addressof() call is necessary to avoid a access violation exception for a reason I do not understand.
-  -- But the button isn't actually set when I use addressof()
-  -- ffi.fill(ffi.cast("void *", self.menuItems[index]), ffi.sizeof("struct MenuItem"), 0)
-  -- TODO: The line below should be switched on again when all bugs have been fixed so far
-  -- core.setMemory(pMenuItem, 0, menuItemLen)
 
   log(VERBOSE, "Menu:insertMenuItem: setting new item")
   self.menuItems[index] = params

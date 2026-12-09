@@ -195,6 +195,13 @@ function Manager.lookupMenu(menuID)
   end
 end
 
+---The address of menu `menuID` as a number, or nil. Unlike lookupMenu's pointer, the number can be
+---returned to a LuaJIT state.
+function Manager.lookupMenuAddress(menuID)
+  local menu = Manager.lookupMenu(menuID)
+  return menu and ffi.tonumber(ffi.cast("unsigned long", menu))
+end
+
 
 
 function Manager.getUnavailableModalMenuIDs()

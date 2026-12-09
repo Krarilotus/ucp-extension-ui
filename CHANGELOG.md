@@ -6,6 +6,7 @@
 - Add `api.ui.Dialog`, a message with up to three buttons, and `show`, `close` and `isShown` on modal menus.
 - Checkboxes can draw a picture with the chosen outline instead of a box and label.
 - Add `ui:texts(module, prefix)`: a module's in-game texts from its locale files, in the game language.
+- `Menu:fromID` and `Menu:insertMenuItem` work in a LuaJIT state; the manager's `lookupMenuAddress` gives a menu's address as a number.
 
 ## 1.0.1
 
