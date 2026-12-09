@@ -27,6 +27,22 @@ Every control takes `disabled` (drawn dimmed, ignores clicks) and `info` (shown 
 
 A missing game function turns only the controls that need it off, with one ERROR in the log.
 
+### Button
+
+```lua
+local save = C:createButton({text = "Save draft", onClick = function() end})
+```
+
+Draws a game button with a centred label. A click calls `onClick()`.
+
+### Label
+
+```lua
+local sentence = C:createLabel({text = "You receive 50 % of the build cost.", lines = 2})
+```
+
+Draws `text` in the game's font, wrapped at spaces onto `lines` lines; the last line is cut with "...". `align = 1` centres it, `dim = true` greys it. A label takes no clicks.
+
 ### Checkbox
 
 ```lua
@@ -49,6 +65,14 @@ end
 ```
 
 Each option is a game button. The chosen one has the cream outline. A click on another option sets `value` and calls `onChange(value)`. `disabled` works on the whole choice and on single options.
+
+### Slider
+
+```lua
+local share = C:createSlider({value = 50, min = 0, max = 100, onChange = function(value) end})
+```
+
+Draws the recessed input field with a bar filled up to `value`. A click sets the value under the mouse and calls `onChange(value)`. Pair it with a number field for typing.
 
 ### List
 

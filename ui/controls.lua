@@ -345,6 +345,115 @@ function Checkbox:activate()
   if self.onChange then self.onChange(self.checked) end
 end
 
+-- Button --------------------------------------------------------------------------
+
+---@class Button
+---@field text string
+---@field disabled boolean
+---@field info string|nil
+---@field onClick fun()|nil
+local Button = {}
+Button.__index = Button
+
+---@param params {text:string, disabled:boolean|nil, info:string|nil, onClick:fun()|nil}
+---@return Button
+function Controls:createButton(params)
+  return setmetatable({text = params.text or "", disabled = params.disabled == true,
+    info = params.info, onClick = params.onClick}, Button)
+end
+
+function Button:draw(x, y, width, height, hovered)
+  drawButton(self, x, y, width, height, hovered, self.disabled)
+  hover(self, hovered)
+end
+
+function Button:activate()
+  if self.onClick then self.onClick() end
+end
+
+-- Label ---------------------------------------------------------------------------
+
+---@class Label
+---@field text string
+---@field lines number
+---@field align number 0 left, 1 centred
+local Label = {}
+Label.__index = Label
+
+local wrap
+
+---@param params {text:string|nil, lines:number|nil, align:number|nil, dim:boolean|nil}
+---@return Label
+function Controls:createLabel(params)
+  return setmetatable({text = params.text or "", lines = params.lines or 1, align = params.align or 0,
+    dim = params.dim == true, cache = {}}, Label)
+end
+
+function Label:draw(x, y, width, height)
+  local cache = self.cache
+  if cache.text ~= self.text or cache.width ~= width then
+    cache.text, cache.width = self.text, width
+    cache.lines = R.getTextWidth and wrap(self.text, width, self.lines) or {encode(self.text)}
+  end
+  local left = self.align == 1 and x + math.floor(width / 2) or x
+  for i, line in ipairs(cache.lines) do
+    drawText(line, left, y + (i - 1) * 18, self.dim and TEXT_OFF or TEXT, FONT, self.align)
+  end
+end
+
+function Label:activate() end
+
+-- Slider --------------------------------------------------------------------------
+
+---@class Slider
+---@field value number
+---@field min number
+---@field max number
+---@field disabled boolean
+---@field info string|nil
+---@field onChange fun(value:number)|nil
+local Slider = {}
+Slider.__index = Slider
+
+---@param params {value:number, min:number, max:number, disabled:boolean|nil, info:string|nil, onChange:fun(value:number)|nil}
+---@return Slider
+function Controls:createSlider(params)
+  local min, max = params.min or 0, params.max or 100
+  return setmetatable({value = math.max(min, math.min(max, params.value or min)), min = min, max = max,
+    disabled = params.disabled == true, info = params.info, onChange = params.onChange}, Slider)
+end
+
+function Slider:draw(x, y, width, height, hovered)
+  self.x, self.y, self.width, self.height = x, y, width, height
+  background(x, y, width, height, -1, false)
+  local span = self.max - self.min
+  local fill = span > 0 and math.floor((width - 8) * (self.value - self.min) / span) or 0
+  if fill > 0 then
+    local color = self.disabled and R.Colors.pBlack[0] or R.Colors.pGreyishYellow[0]
+    R.drawColorBox(R.pencilRenderCore, x + 4, y + 4, x + 4 + fill, y + height - 4, color)
+  end
+  hover(self, hovered)
+end
+
+-- The value under the mouse: the widest share of the bar that still holds the mouse.
+function Slider:activate()
+  if self.x == nil then return end
+  local low, high = self.min, self.max
+  while low < high do
+    local middle = math.floor((low + high + 1) / 2)
+    local edge = math.floor((self.width - 8) * (middle - self.min) / (self.max - self.min))
+    if mouseInside(self.x + 4 + edge, self.y, self.width - 4 - edge, self.height) then
+      low = middle
+    else
+      high = middle - 1
+    end
+  end
+  if low ~= self.value then
+    self.value = low
+    if self.onChange then self.onChange(low) end
+  end
+end
+
 -- Choice --------------------------------------------------------------------------
 
 ---@class Choice
@@ -553,7 +662,7 @@ function Controls:createInfoLine(params)
 end
 
 -- Wraps at spaces; the last line is cut with "...".
-local function wrap(text, width, lines)
+function wrap(text, width, lines)
   local m = measure(FONT)
   local result, line = {}, nil
   for word in text:gmatch("%S+") do
