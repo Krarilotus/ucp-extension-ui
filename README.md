@@ -20,7 +20,7 @@ local modal = api.ui.ModalMenu:createModalMenu({modalMenuID = 2050, menu = menu,
 ```
 
 - `group:add(control, {x, y, width, height})` places a control, relative to the menu, and returns it.
-- `group:addRow(controls, {x, y, width, height}, {gap = 4, captions = {[1] = "Mission"}})` places controls side by side, each as wide as its label and sharing the spare width (equally wide if the labels don't fit), with dim captions above them. It lays them out when first drawn, when the game measures text; use it for a choice's options.
+- `group:addRow(controls, {x, y, width, height}, {gap = 4, captions = {[1] = "Mission"}})` places controls side by side, each as wide as its label (a checkbox with its box) and sharing the spare width (equally wide if the labels don't fit), with dim captions above them. It lays them out when drawn, when the game measures text, and again when a label changes; use it for a choice's options or a row of checkboxes.
 - `group:menuItems()` returns the group's items in order: the group start, its members, then the scrollbars of its lists and panes.
 - `group:showInfo(text)` shows a text on the group's info line in the next frame; call it while drawing, for example from a row renderer.
 
@@ -145,7 +145,7 @@ A modal menu with a message of up to three lines and up to three buttons, on a s
 
 ## Modal menus
 
-`modal:show()` shows a modal menu made with `api.ui.ModalMenu:createModalMenu`: in the game's first modal composition, or, when a modal menu is shown there, over it in the second, which takes the input first. `modal:close()` closes it if it is shown, and `modal:isShown()` tells whether it is.
+`modal:show()` shows a modal menu made with `api.ui.ModalMenu:createModalMenu`: in the game's first modal composition, or, when a modal menu is shown there, over it in the second, which takes the input first. `modal:close()` closes it if it is shown and has the game draw the whole screen again in its next frame, as after its own modal menus, and `modal:isShown()` tells whether it is.
 
 `borderStyle = api.ui.ModalMenu.SOLID` gives the game's frame over a solid fill in `backgroundColor` (default 0, black); the default style is the frame over half-darkened ground. With `onCancel`, Esc and a right-click run `onCancel` while the modal menu is the top one, in place of the game; a focused field takes Esc first.
 

@@ -340,6 +340,10 @@ game.UI.MenuModalComposition1 = ffi.cast("void *", pMenuModalComposition1)
 -- the others get none.
 local _, pMenuModalComposition2 = utils.AOBExtract("B9 I(? ? ? ?) E8 ? ? ? ? B9 ? ? ? ? 89 ? ? ? ? ? 89 ? ? ? ? ? 89 ? ? ? ? ?")
 game.UI.MenuModalComposition2 = ffi.cast("void *", pMenuModalComposition2)
+-- Set to 1, the game calls the current menu view's initial callback in its next frame, which draws
+-- the whole screen again; the game sets it when it closes its own modal menus.
+local _, pRedrawMenuView = utils.AOBExtract("39 3D I( ? ? ? ? ) 75 08 39 3D ? ? ? ? 74 05 8B 4E 10 FF D1")
+game.UI.redrawMenuView = ffi.cast("int32_t *", pRedrawMenuView)
 
 if not remote then
   return game

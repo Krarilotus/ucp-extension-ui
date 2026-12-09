@@ -172,14 +172,17 @@ function ModalMenu:show()
   if self.onCancel ~= nil then api.ui.Controls:listen() end
 end
 
----Closes this modal menu if it is shown.
+---Closes this modal menu if it is shown, and has the screen drawn again beneath it.
 function ModalMenu:close()
   local top, first = shown()
   if top == self.modalMenuID then
     game.UI.activateModalMenu(game.UI.MenuModalComposition2, -1, false)
   elseif first == self.modalMenuID then
     game.UI.activateModalMenu(game.UI.MenuModalComposition1, -1, false)
+  else
+    return
   end
+  game.UI.redrawMenuView[0] = 1
 end
 
 ---Whether this modal menu is shown.

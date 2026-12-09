@@ -118,9 +118,15 @@ local function textColor(disabled, hovered)
 end
 
 -- A button with a centred label and, for checkboxes, a box at the left.
+-- Where a button's label starts: 8 in, or after the check box when it has one. 8 stay free at the right.
+local function labelLeft(height, box)
+  if box == nil then return 8 end
+  return math.floor((height - CHECK_SIZE) / 2) + CHECK_SIZE + 4
+end
+
 local function drawButton(control, x, y, width, height, hovered, disabled, box)
   background(x, y, width, height, disabled and -1 or 0, hovered and not disabled)
-  local left = 8
+  local left = labelLeft(height, box)
   if box ~= nil then
     local inset = math.floor((height - CHECK_SIZE) / 2)
     local l, t, s = x + inset, y + inset, CHECK_SIZE
@@ -130,7 +136,6 @@ local function drawButton(control, x, y, width, height, hovered, disabled, box)
     R.drawColorBox(R.pencilRenderCore, l, t, l + 1, t + s, color)
     R.drawColorBox(R.pencilRenderCore, l + s - 1, t, l + s, t + s, color)
     if box then R.drawColorBox(R.pencilRenderCore, l + 3, t + 3, l + s - 3, t + s - 3, color) end
-    left = inset + s + 4
   end
   control.labelCache = control.labelCache or {}
   local encoded = fitted(control.labelCache, control.text, width - left - 8, FONT)
@@ -349,18 +354,24 @@ end
 
 -- Row ----------------------------------------------------------------------------
 
--- Controls side by side, each as wide as its label plus the button padding, sharing the spare
--- width; equally wide when the labels don't fit. Laid out at its first draw, when the game
--- measures text.
+-- Controls side by side, each as wide as its label plus the button padding (and a checkbox's box),
+-- sharing the spare width; equally wide when the labels don't fit. Laid out when drawn, when the
+-- game measures text, and again when a label changes.
 local Row = {}
 Row.__index = Row
 
 function Row:draw(x, y, width, height, hovered)
   local count = #self.controls
-  if self.width ~= width then
+  local changed = self.width ~= width
+  for i, control in ipairs(self.controls) do
+    if self.texts[i] ~= control.text then self.texts[i], changed = control.text, true end
+  end
+  if changed then
     local widths, total = {}, (count - 1) * self.gap
     for i, control in ipairs(self.controls) do
-      widths[i] = R.getTextWidth and measure(FONT)(encode(control.text)) + 18 or 0
+      -- a checkbox (it has `checked`) draws its box ahead of the label, unless it shows a picture
+      local box = (control.picture == nil and control.checked ~= nil) or nil
+      widths[i] = R.getTextWidth and measure(FONT)(encode(control.text)) + labelLeft(height, box) + 10 or 0
       total = total + widths[i]
     end
     for i = 1, count do
@@ -394,7 +405,7 @@ end
 function ControlGroup:addRow(controls, rect, params)
   for _, control in ipairs(controls) do control.group = self end
   return self:add(setmetatable({controls = controls, gap = params and params.gap or 4,
-    captions = params and params.captions or {}, rects = {}}, Row), rect)
+    captions = params and params.captions or {}, rects = {}, texts = {}}, Row), rect)
 end
 
 -- Checkbox ------------------------------------------------------------------------

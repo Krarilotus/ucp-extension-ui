@@ -35,6 +35,7 @@ core.AOBScan("57 8B 3E 81 ? ? ? ? ?")
 
 utils.AOBExtract("68 I(? ? ? ?) B9 ? ? ? ? 89 ? ? ? ? ? E8 ? ? ? ? 68 04 02 00 00")
 utils.AOBExtract("8B ? I(? ? ? ?) 89 50 24")
+utils.AOBExtract("39 3D I( ? ? ? ? ) 75 08 39 3D ? ? ? ? 74 05 8B 4E 10 FF D1")
 
 -- Controls: a missing match turns the named controls off.
 for _, binding in ipairs({

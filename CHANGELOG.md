@@ -9,6 +9,7 @@
 - `Menu:fromID` and `Menu:insertMenuItem` work in a LuaJIT state; the manager's `lookupMenuAddress` gives a menu's address as a number.
 - Items that `Menu:insertMenuItem` and `addMenuItem` add keep their position when their menu view opens (no UC id, as the game's constructor sets).
 - `Menu:createMenu` with `menuItemsCount` no longer writes past its item array.
+- Closing a modal menu has the game draw the whole screen again, as it does after its own.
 
 ## 1.0.1
 
